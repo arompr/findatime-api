@@ -4,6 +4,7 @@ public class ReadEventService
 {
     private static readonly string GetEventByPublicIdSql = Sql.Load("get_event_by_public_id.sql");
     private static readonly string SearchEventsSql = Sql.Load("search_events.sql");
+    private static readonly string GetEventParticipantsSql = Sql.Load("get_event_participants.sql");
 
     private IReadConnectionProvider _connectionProvider;
 
@@ -50,6 +51,26 @@ public class ReadEventService
                 reader.GetString(reader.GetOrdinal("public_id")),
                 reader.GetString(reader.GetOrdinal("name")),
                 reader.GetBoolean(reader.GetOrdinal("is_organizer"))
+            ));
+        }
+
+        return results;
+    }
+
+    public async Task<IReadOnlyList<EventParticipantDto>> GetParticipants(string publicId)
+    {
+        var connection = await _connectionProvider.OpenAsync();
+
+        await using var reader = await connection.ExecuteReaderAsync(GetEventParticipantsSql, new { publicId });
+
+        var results = new List<EventParticipantDto>();
+        while (await reader.ReadAsync())
+        {
+            results.Add(new EventParticipantDto(
+                reader.GetGuid(reader.GetOrdinal("participant_id")).ToString(),
+                reader.GetString(reader.GetOrdinal("name")),
+                reader.GetBoolean(reader.GetOrdinal("is_organizer")),
+                reader.GetBoolean(reader.GetOrdinal("has_pin"))
             ));
         }
 

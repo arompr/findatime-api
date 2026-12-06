@@ -60,4 +60,26 @@ public class CreateEventTests : IntegrationTest
 
         Assert.False(string.IsNullOrEmpty(response.PublicId));
     }
+
+    [Fact]
+    public async Task Execute_WithoutOrganizerPin_ShouldCreateAnOrganizerWithoutPin()
+    {
+        var response = await _createEvent.Execute(
+            TestEvents.Name, TestEvents.OrganizerGuestId, TestEvents.OrganizerName, false);
+
+        var organizer = Assert.Single((await _repository.GetByPublicId(response.PublicId))!.Participants);
+        Assert.False(organizer.HasPin);
+    }
+
+    [Fact]
+    public async Task Execute_WithOrganizerPin_ShouldStoreAVerifiableHashOnTheOrganizer()
+    {
+        var hasher = Scope.ServiceProvider.GetRequiredService<PasscodeHasher>();
+
+        var response = await _createEvent.Execute(
+            TestEvents.Name, TestEvents.OrganizerGuestId, TestEvents.OrganizerName, false, organizerPin: "12345678");
+
+        var organizer = Assert.Single((await _repository.GetByPublicId(response.PublicId))!.Participants);
+        Assert.True(hasher.Verify("12345678", organizer.PinHash!));
+    }
 }

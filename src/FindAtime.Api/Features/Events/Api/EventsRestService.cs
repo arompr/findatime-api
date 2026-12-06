@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 
 public static class EventsRestService
 {
@@ -13,12 +14,16 @@ public static class EventsRestService
                     if (string.IsNullOrWhiteSpace(requestParams.OrganizerName))
                         return Results.BadRequest("organizerName is required");
 
+                    if (requestParams.OrganizerPin is not null && !ParticipantPinPolicy.IsValidFormat(requestParams.OrganizerPin))
+                        return Results.BadRequest("organizerPin must be 4 to 8 digits");
+
                     var response = await createEvent.Execute(
                         requestParams.Name,
                         user.GetGuestId().ToString(),
                         requestParams.OrganizerName,
                         requestParams.IsPasscodeProtected,
-                        string.IsNullOrWhiteSpace(requestParams.Timezone) ? null : requestParams.Timezone
+                        string.IsNullOrWhiteSpace(requestParams.Timezone) ? null : requestParams.Timezone,
+                        requestParams.OrganizerPin
                     );
                     return Results.Created($"/events/{response.PublicId}", response);
                 }
@@ -112,12 +117,16 @@ public static class EventsRestService
                     if (string.IsNullOrWhiteSpace(requestParams.Timezone))
                         return Results.BadRequest("timezone is required");
 
+                    if (requestParams.Pin is not null && !ParticipantPinPolicy.IsValidFormat(requestParams.Pin))
+                        return Results.BadRequest("pin must be 4 to 8 digits");
+
                     JoinEventResponse response = await joinEvent.Execute(
                         publicId,
                         requestParams.Passcode,
                         user.GetGuestId().ToString(),
                         requestParams.ParticipantName,
-                        requestParams.Timezone
+                        requestParams.Timezone,
+                        requestParams.Pin
                     );
 
                     return Results.Created($"/events/{publicId}/participants/{response.ParticipantId}", response);
@@ -127,6 +136,64 @@ public static class EventsRestService
             .RequireAuthorization()
             .RequireRateLimiting(JoinRateLimitPolicy)
             .Produces<JoinEventResponse>(StatusCodes.Status201Created)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status429TooManyRequests);
+
+        app.MapGet(
+                "/events/{publicId}/participants",
+                async (
+                    string publicId,
+                    [FromHeader(Name = "X-Event-Passcode")] string? passcode,
+                    ListEventParticipants listEventParticipants) =>
+                {
+                    IReadOnlyList<EventParticipantDto> participants = await listEventParticipants.Execute(publicId, passcode);
+
+                    return Results.Ok(new ListEventParticipantsResponse(
+                        participants
+                            .Select(p => new EventParticipantResponse(p.ParticipantId, p.Name, p.IsOrganizer, p.HasPin))
+                            .ToList()
+                    ));
+                }
+            )
+            .WithName("ListEventParticipants")
+            .RequireAuthorization()
+            .Produces<ListEventParticipantsResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status404NotFound);
+
+        app.MapPost(
+                "/events/{publicId}/participants/{participantId}/claim",
+                async (
+                    string publicId,
+                    string participantId,
+                    ClaimParticipantRequestParams requestParams,
+                    ClaimsPrincipal user,
+                    ClaimParticipant claimParticipant) =>
+                {
+                    if (!Guid.TryParse(participantId, out var parsedParticipantId))
+                        return Results.BadRequest("participantId must be a valid uuid");
+
+                    if (!ParticipantPinPolicy.IsValidFormat(requestParams.Pin))
+                        return Results.BadRequest("pin must be 4 to 8 digits");
+
+                    ClaimParticipantResponse response = await claimParticipant.Execute(
+                        publicId,
+                        parsedParticipantId,
+                        user.GetGuestId(),
+                        requestParams.Pin,
+                        requestParams.Passcode
+                    );
+
+                    return Results.Ok(response);
+                }
+            )
+            .WithName("ClaimParticipant")
+            .RequireAuthorization()
+            .RequireRateLimiting(JoinRateLimitPolicy)
+            .Produces<ClaimParticipantResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status404NotFound)

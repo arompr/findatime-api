@@ -5,13 +5,15 @@ public class CreateEvent
     private PublicIdGenerator _publicIdGenerator;
     private PasscodeFactory _passcodeFactory;
     private TimezoneConverter _timezoneConverter;
+    private PasscodeHasher _passcodeHasher;
 
     public CreateEvent(
         EventFactory eventFactory,
         EventRepository eventRepository,
         PublicIdGenerator publicIdGenerator,
         PasscodeFactory passcodeFactory,
-        TimezoneConverter timezoneConverter
+        TimezoneConverter timezoneConverter,
+        PasscodeHasher passcodeHasher
     )
     {
         this._eventFactory = eventFactory;
@@ -19,6 +21,7 @@ public class CreateEvent
         this._publicIdGenerator = publicIdGenerator;
         this._passcodeFactory = passcodeFactory;
         this._timezoneConverter = timezoneConverter;
+        this._passcodeHasher = passcodeHasher;
     }
 
     public async Task<CreateEventResponse> Execute(
@@ -26,7 +29,8 @@ public class CreateEvent
         string guestId,
         string organizerName,
         bool isPasscodeProtected,
-        string? timezone = null
+        string? timezone = null,
+        string? organizerPin = null
     )
     {
         // The organizer's timezone becomes the event's anchor: the frame its
@@ -41,7 +45,9 @@ public class CreateEvent
             passcode = this._passcodeFactory.CreatePasscode();
         }
 
-        Event @event = this._eventFactory.CreateEvent(eventName, guestId, organizerName, publicId, passcode?.Hash, timezone);
+        PasscodeHash? organizerPinHash = organizerPin is null ? null : this._passcodeHasher.Hash(organizerPin);
+
+        Event @event = this._eventFactory.CreateEvent(eventName, guestId, organizerName, publicId, passcode?.Hash, timezone, organizerPinHash);
         await this._eventRepository.Save(@event);
 
         return new CreateEventResponse(
