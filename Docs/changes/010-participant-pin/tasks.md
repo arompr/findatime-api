@@ -131,7 +131,7 @@ original guest passes.
 
 **Work:**
 - `InvalidPinException`, `PinNotSetException`, `PinLockedException` +
-  `ExceptionHandler` mappings (401 `invalid_pin`, 409 `pin_not_set`, 429
+  `ExceptionHandler` mappings (403 `invalid_pin`, 409 `pin_not_set`, 429
   `pin_locked`).
 - `ClaimParticipant` use case (order of checks as in design) with
   `TimeProvider`; register in both DI graphs.
@@ -162,7 +162,7 @@ original guest passes.
 - `OpenApiDocumentTests`: new operations, `pin`/`organizerPin` optional
   fields, security requirement on both new endpoints.
 - `events.hurl`: join with PIN; list participants; claim with wrong PIN
-  (401), right PIN (200); claim participant without PIN (409); update the
+  (403), right PIN (200); claim participant without PIN (409); update the
   entries header.
 - `make typescript-client`; publish the bumped package.
 

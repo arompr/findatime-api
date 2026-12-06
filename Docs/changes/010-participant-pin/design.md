@@ -110,7 +110,7 @@ both availability reads). `EventRepository` includes
 - `ClaimParticipant.Execute(publicId, participantId, guestId, pin, passcode?)`,
   using `TimeProvider` like `RecordGuestActivity`:
   1. event missing → `EventNotFoundException` (404);
-  2. protected and passcode wrong → `InvalidPasscodeException` (401);
+  2. protected and passcode wrong → `InvalidPasscodeException` (403);
   3. participant not in event → `ParticipantNotFoundException` (404);
   4. `participant.IsOwnedBy(caller)` → return it (idempotent, no PIN check);
   5. `event.FindParticipantByGuest(caller)` is another participant →
@@ -118,10 +118,10 @@ both availability reads). `EventRepository` includes
   6. no PIN → `PinNotSetException` (409);
   7. `IsPinLocked(now)` → `PinLockedException` (429);
   8. wrong PIN → `RecordFailedPinAttempt(now)`, **save**, then
-     `InvalidPinException` (401);
+     `InvalidPinException` (403);
   9. `LinkGuest(caller, now)`, save, return `{ participantId, name }`.
 - New exceptions under `Application/Exceptions/`, mapped in
-  `ExceptionHandler`: `InvalidPinException` → 401 `invalid_pin`,
+  `ExceptionHandler`: `InvalidPinException` → 403 `invalid_pin`,
   `PinNotSetException` → 409 `pin_not_set`, `PinLockedException` → 429
   `pin_locked`.
 - The failed-attempt counter is updated with a plain read-modify-write;
@@ -137,17 +137,28 @@ both availability reads). `EventRepository` includes
   optional header `X-Event-Passcode` for protected events (kept out of the
   URL, consistent with 009). 200
   `{ participants: [{ participantId, name, isOrganizer, hasPin }] }`;
-  401, 404.
+  401 (`unauthorized`), 403 (`invalid_passcode`), 404.
 - New `POST /events/{publicId}/participants/{participantId}/claim`
   (auth required, `join` rate-limit policy): body `{ pin, passcode? }`.
   200 `{ participantId, name }`; 400 (bad uuid / pin format), 401
-  (`unauthorized` | `invalid_passcode` | `invalid_pin`), 404, 409
+  (`unauthorized`), 403 (`invalid_passcode` | `invalid_pin`), 404, 409
   (`pin_not_set` | `participant_already_joined`), 429
   (`pin_locked` | `rate_limited`).
 - Records: `ListEventParticipantsResponse`, `EventParticipantResponse`,
   `ClaimParticipantRequestParams`, `ClaimParticipantResponse`.
 - Join and claim share the `join` policy's per-IP window, so guesses and
   joins draw from one budget.
+- Wrong passcode and wrong PIN are 403, not 401. 401 is reserved for
+  guest-token authentication (`unauthorized`): the UI treats any 401 as "this
+  device's guest token is unknown", drops the token, issues a new guest and
+  retries. A mistyped PIN or passcode answered with 401 would wipe the
+  device's identity and, for claim, count the failed attempt twice. The caller
+  is authenticated but the secret it supplied does not grant access, which is
+  what 403 means. Join, list participants and claim declare both 401 and 403.
+- The passcode rule (unprotected, or a non-empty passcode that verifies
+  against the stored hash) lives in one place, `Event.AcceptsPasscode(passcode,
+  PasscodeHasher)`; join, list participants and claim call it and throw
+  `InvalidPasscodeException` themselves.
 
 ### UI (`findatime-ui`, from `develop`)
 
