@@ -1,5 +1,3 @@
-using Npgsql;
-
 public class ClaimParticipant
 {
     private EventRepository _eventRepository;
@@ -19,8 +17,7 @@ public class ClaimParticipant
         if (domainEvent is null)
             throw new EventNotFoundException(publicId);
 
-        if (domainEvent.IsPasscodeProtected
-            && (string.IsNullOrEmpty(passcode) || !this._passcodeHasher.Verify(passcode, domainEvent.PasscodeHash!)))
+        if (!domainEvent.AcceptsPasscode(passcode, this._passcodeHasher))
             throw new InvalidPasscodeException(publicId);
 
         Participant? participant = domainEvent.FindParticipant(ParticipantId.FromString(participantId.ToString()));
@@ -36,6 +33,9 @@ public class ClaimParticipant
 
         if (!participant.HasPin)
             throw new PinNotSetException(participant.ParticipantId.Value);
+
+        if (!await this._eventRepository.LockParticipant(participant))
+            throw new ParticipantNotFoundException(publicId, participantId.ToString());
 
         DateTimeOffset now = this._timeProvider.GetUtcNow();
         if (participant.IsPinLocked(now))
@@ -53,7 +53,7 @@ public class ClaimParticipant
         {
             await this._eventRepository.Save(domainEvent);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DuplicateRecordException)
         {
             throw new ParticipantAlreadyJoinedException(publicId);
         }

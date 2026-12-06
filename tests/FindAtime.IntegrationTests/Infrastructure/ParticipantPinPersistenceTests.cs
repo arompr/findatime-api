@@ -133,9 +133,10 @@ public class ParticipantPinPersistenceTests : IntegrationTest
         friend.LinkGuest(GuestId.FromString(PhoneGuestId), Now);
         organizer.LinkGuest(GuestId.FromString(PhoneGuestId), Now);
 
-        var exception = await Assert.ThrowsAsync<DbUpdateException>(() => _repository.Save(@event));
+        var exception = await Assert.ThrowsAsync<DuplicateRecordException>(() => _repository.Save(@event));
 
-        var postgres = Assert.IsType<PostgresException>(exception.InnerException);
+        var update = Assert.IsType<DbUpdateException>(exception.InnerException);
+        var postgres = Assert.IsType<PostgresException>(update.InnerException);
         Assert.Equal(PostgresErrorCodes.UniqueViolation, postgres.SqlState);
     }
 

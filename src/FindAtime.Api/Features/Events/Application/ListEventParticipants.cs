@@ -17,8 +17,7 @@ public class ListEventParticipants
         if (domainEvent is null)
             throw new EventNotFoundException(publicId);
 
-        if (domainEvent.IsPasscodeProtected
-            && (string.IsNullOrEmpty(passcode) || !this._passcodeHasher.Verify(passcode, domainEvent.PasscodeHash!)))
+        if (!domainEvent.AcceptsPasscode(passcode, this._passcodeHasher))
             throw new InvalidPasscodeException(publicId);
 
         return await this._readEventService.GetParticipants(publicId);
