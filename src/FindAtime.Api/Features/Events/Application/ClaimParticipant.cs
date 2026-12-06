@@ -1,5 +1,3 @@
-using Npgsql;
-
 public class ClaimParticipant
 {
     private EventRepository _eventRepository;
@@ -37,6 +35,10 @@ public class ClaimParticipant
         if (!participant.HasPin)
             throw new PinNotSetException(participant.ParticipantId.Value);
 
+        await using ParticipantLock? pinLock = await this._eventRepository.LockParticipant(participant);
+        if (pinLock is null)
+            throw new ParticipantNotFoundException(publicId, participantId.ToString());
+
         DateTimeOffset now = this._timeProvider.GetUtcNow();
         if (participant.IsPinLocked(now))
             throw new PinLockedException(participant.ParticipantId.Value, participant.PinLockedUntil!.Value);
@@ -45,6 +47,7 @@ public class ClaimParticipant
         {
             participant.RecordFailedPinAttempt(now);
             await this._eventRepository.Save(domainEvent);
+            await pinLock.Commit();
             throw new InvalidPinException(participant.ParticipantId.Value);
         }
 
@@ -53,10 +56,11 @@ public class ClaimParticipant
         {
             await this._eventRepository.Save(domainEvent);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DuplicateRecordException)
         {
             throw new ParticipantAlreadyJoinedException(publicId);
         }
+        await pinLock.Commit();
 
         return new ClaimParticipantResponse(participant.ParticipantId.Value, participant.Name);
     }
