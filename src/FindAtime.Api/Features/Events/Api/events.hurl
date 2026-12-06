@@ -20,7 +20,7 @@
 #  11  POST   /events/{publicId}/join        (with a PIN)
 #  12  POST   /events/{publicId}/join        (malformed PIN -> 400)
 #  13  GET    /events/{publicId}/participants (second device, not joined: the "who are you?" list)
-#  14  POST   /events/{publicId}/participants/{participantId}/claim  (wrong PIN -> 401 invalid_pin)
+#  14  POST   /events/{publicId}/participants/{participantId}/claim  (wrong PIN -> 403 invalid_pin)
 #  15  POST   /events/{publicId}/participants/{participantId}/claim  (participant without PIN -> 409 pin_not_set)
 #  16  POST   /events/{publicId}/participants/{participantId}/claim  (right PIN -> 200)
 #  17  GET    /events/{publicId}/participant (second device now resolves to the claimed participant)
@@ -183,7 +183,7 @@ Authorization: Guest {{secondDeviceToken}}
     "pin": "0000"
 }
 
-HTTP 401
+HTTP 403
 [Asserts]
 jsonpath "$.error" == "invalid_pin"
 

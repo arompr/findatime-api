@@ -24,7 +24,7 @@ The response SHALL never contain a PIN, a PIN hash or a guest id.
 ### REQ-005: Passcode-protected events
 WHEN the event is passcode-protected THEN THE SYSTEM SHALL require the correct
 event passcode to list participants or to claim one, and SHALL respond
-`401 invalid_passcode` otherwise.
+`403 invalid_passcode` otherwise.
 
 ### REQ-006: Claim a participant with its PIN
 WHEN an authenticated guest claims a participant of an event with the correct
@@ -40,7 +40,7 @@ for the organizer participant, updating params and deleting the event. The
 original guest keeps all of this.
 
 ### REQ-008: Wrong PIN
-WHEN the PIN does not match THEN THE SYSTEM SHALL respond `401 invalid_pin`,
+WHEN the PIN does not match THEN THE SYSTEM SHALL respond `403 invalid_pin`,
 link nothing, and count one failed attempt against the participant.
 
 ### REQ-009: Lockout
@@ -139,7 +139,7 @@ phone THEN Anna is no longer in E on either device.
   events.
 - [ ] Claiming with the right PIN links the caller; the caller then passes
   every participant and organizer check; the original guest still does.
-- [ ] Wrong PIN → 401 `invalid_pin`; 5 consecutive failures → 429 `pin_locked`
+- [ ] Wrong PIN → 403 `invalid_pin`; 5 consecutive failures → 429 `pin_locked`
   for 15 minutes, doubling per further lockout up to 24 h; success resets both.
 - [ ] No PIN → 409 `pin_not_set`; caller already another participant → 409.
 - [ ] Join and claim share the per-IP `join` rate limit.

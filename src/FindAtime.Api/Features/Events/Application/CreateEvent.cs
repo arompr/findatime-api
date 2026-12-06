@@ -47,11 +47,11 @@ public class CreateEvent
 
         PasscodeHash? organizerPinHash = organizerPin is null ? null : this._passcodeHasher.Hash(organizerPin);
 
-        Event @event = this._eventFactory.CreateEvent(eventName, guestId, organizerName, publicId, passcode?.Hash, timezone, organizerPinHash);
-        await this._eventRepository.Save(@event);
+        Event domainEvent = this._eventFactory.CreateEvent(eventName, guestId, organizerName, publicId, passcode?.Hash, timezone, organizerPinHash);
+        await this._eventRepository.Save(domainEvent);
 
         return new CreateEventResponse(
-            @event.PublicId.Value,
+            domainEvent.PublicId.Value,
             isPasscodeProtected,
             passcode?.Passcode.Value
         );

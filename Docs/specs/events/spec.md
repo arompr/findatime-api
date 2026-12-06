@@ -146,7 +146,7 @@ required` for a missing interval,
 `{publicId}` is the shareable public id. Body carries the passcode (optional),
 participant name, and the participant's IANA timezone
 (required). Returns 201 with the participant id and name; 404 if the event is
-missing, 401 if the passcode is wrong, 409 if the guest already joined, 400
+missing, 403 `invalid_passcode` if the passcode is wrong, 409 if the guest already joined, 400
 `timezone is required` if the timezone is blank, 400 `invalid_timezone` if it is
 not a known IANA id, 429 `rate_limited` when the caller's IP exceeds the
 per-minute join limit (`RateLimiting:JoinsPerMinute`).

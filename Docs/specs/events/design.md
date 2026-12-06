@@ -89,7 +89,7 @@ params endpoint uses that same inline path for a missing `intervalMinutes`
 ("intervalMinutes is required"). Domain rule failures throw application
 exceptions mapped in `Common/ExceptionHandler`:
 `EventNotFoundException` → 404 `event_not_found`,
-`InvalidPasscodeException` → 401 `invalid_passcode`,
+`InvalidPasscodeException` → 403 `invalid_passcode`,
 `ParticipantAlreadyJoinedException` → 409 `participant_already_joined`,
 `OrganizerCannotLeaveException` → 409 `organizer_cannot_leave`,
 `InvalidTimezoneException` → 400 `invalid_timezone`,
@@ -178,7 +178,7 @@ Create: API → `CreateEvent` → `PublicIdGenerator` + `PasscodeFactory` →
 `EventFactory` (via `ParticipantFactory`) → `EventRepository.Save` (EF Core).
 
 Join: API → `JoinEvent` → `EventRepository.GetByPublicId` (loads participants) →
-`PasscodeHasher.Verify` → `TimezoneConverter.Resolve` → `ParticipantFactory`
+`Event.AcceptsPasscode` (with `PasscodeHasher`) → `TimezoneConverter.Resolve` → `ParticipantFactory`
 (with the timezone) → `Event.AddParticipant` → `EventRepository.Save`.
 
 Update params: API → `UpdateEventParams` → `EventRepository.GetByPublicId` →

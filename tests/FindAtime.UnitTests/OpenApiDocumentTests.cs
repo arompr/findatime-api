@@ -94,6 +94,18 @@ public class OpenApiDocumentTests : IDisposable
     }
 
     [Theory]
+    [InlineData("/events/{publicId}/join", "post")]
+    [InlineData("/events/{publicId}/participants", "get")]
+    [InlineData("/events/{publicId}/participants/{participantId}/claim", "post")]
+    public void PasscodeAndPinOperations_ShouldDeclareForbiddenAndUnauthorized(string path, string method)
+    {
+        var responses = PathItem(path).GetProperty(method).GetProperty("responses");
+
+        Assert.True(responses.TryGetProperty("403", out _));
+        Assert.True(responses.TryGetProperty("401", out _));
+    }
+
+    [Theory]
     [InlineData("/events/{publicId}", "get")]
     [InlineData("/guests", "post")]
     public void PublicOperations_ShouldNotRequireAuthentication(string path, string method)

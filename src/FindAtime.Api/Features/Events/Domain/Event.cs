@@ -24,6 +24,10 @@ public class Event
 
     public bool IsPasscodeProtected => this.PasscodeHash is not null;
 
+    public bool AcceptsPasscode(string? passcode, PasscodeHasher passcodeHasher) =>
+        this.PasscodeHash is null
+        || (!string.IsNullOrEmpty(passcode) && passcodeHasher.Verify(passcode, this.PasscodeHash));
+
     public IReadOnlyCollection<Participant> Participants => _participants;
 
     private Event() { }
