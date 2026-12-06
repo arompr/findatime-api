@@ -131,4 +131,33 @@ public class JoinEventTests : IntegrationTest
         await Assert.ThrowsAsync<EventNotFoundException>(() => _joinEvent.Execute(
             "nonexistent1", "ABC234", FriendGuestId, FriendName, FriendTimezone));
     }
+
+    [Fact]
+    public async Task Execute_WithoutPin_ShouldCreateAParticipantWithoutPin()
+    {
+        var created = await _createEvent.Execute(
+            TestEvents.Name, TestEvents.OrganizerGuestId, TestEvents.OrganizerName, false);
+
+        await _joinEvent.Execute(created.PublicId, null, FriendGuestId, FriendName, FriendTimezone);
+
+        var persisted = await _repository.GetByPublicId(created.PublicId);
+        var friend = persisted!.Participants.Single(p => p.GuestId.Value == FriendGuestId);
+        Assert.False(friend.HasPin);
+    }
+
+    [Fact]
+    public async Task Execute_WithPin_ShouldStoreAVerifiableHash()
+    {
+        var hasher = Scope.ServiceProvider.GetRequiredService<PasscodeHasher>();
+        var created = await _createEvent.Execute(
+            TestEvents.Name, TestEvents.OrganizerGuestId, TestEvents.OrganizerName, false);
+
+        await _joinEvent.Execute(created.PublicId, null, FriendGuestId, FriendName, FriendTimezone, "4821");
+
+        var persisted = await _repository.GetByPublicId(created.PublicId);
+        var friend = persisted!.Participants.Single(p => p.GuestId.Value == FriendGuestId);
+        Assert.True(friend.HasPin);
+        Assert.True(hasher.Verify("4821", friend.PinHash!));
+        Assert.False(hasher.Verify("4822", friend.PinHash!));
+    }
 }

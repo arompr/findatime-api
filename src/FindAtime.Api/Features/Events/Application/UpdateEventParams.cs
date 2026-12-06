@@ -17,7 +17,7 @@ public class UpdateEventParams
 
         Participant? organizer = domainEvent.FindParticipant(domainEvent.OrganizerParticipantId);
         GuestId requestGuestId = GuestId.FromString(guestId.ToString());
-        if (organizer is null || organizer.GuestId != requestGuestId)
+        if (organizer is null || !organizer.IsOwnedBy(requestGuestId))
             throw new ForbiddenException($"Guest id '{guestId}' is not the organizer of event '{publicId}'.");
 
         var newParams = new EventParams(timezone, intervalMinutes, dayStartHour, dayEndHour);

@@ -14,6 +14,9 @@ public sealed class ExceptionHandler : IExceptionHandler
         [typeof(InvalidIntervalException)] = (StatusCodes.Status400BadRequest, "invalid_interval"),
         [typeof(InvalidDayWindowException)] = (StatusCodes.Status400BadRequest, "invalid_day_window"),
         [typeof(ForbiddenException)] = (StatusCodes.Status403Forbidden, "forbidden"),
+        [typeof(InvalidPinException)] = (StatusCodes.Status401Unauthorized, "invalid_pin"),
+        [typeof(PinNotSetException)] = (StatusCodes.Status409Conflict, "pin_not_set"),
+        [typeof(PinLockedException)] = (StatusCodes.Status429TooManyRequests, "pin_locked"),
         [typeof(GuestAlreadyClaimedException)] = (StatusCodes.Status409Conflict, "guest_already_claimed"),
     };
 

@@ -7,10 +7,10 @@ public class EventFactory
         this._participantFactory = participantFactory;
     }
 
-    public Event CreateEvent(string name, string guestId, string organizerName, PublicId publicId, PasscodeHash? passcodeHash, string? timezone = null)
+    public Event CreateEvent(string name, string guestId, string organizerName, PublicId publicId, PasscodeHash? passcodeHash, string? timezone = null, PasscodeHash? organizerPin = null)
     {
         EventId eventId = EventId.FromString(Guid.NewGuid().ToString());
-        Participant organizer = this._participantFactory.CreateParticipant(guestId, organizerName, eventId, timezone);
+        Participant organizer = this._participantFactory.CreateParticipant(guestId, organizerName, eventId, timezone, organizerPin);
         return Event.Create(eventId, publicId, name, organizer, passcodeHash, timezone);
     }
 }

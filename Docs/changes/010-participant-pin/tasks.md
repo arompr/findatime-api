@@ -42,10 +42,10 @@ guests.
   in the same event violates the unique index.
 
 **Acceptance criteria:**
-- [ ] Migration adds the four `participants` columns and `participant_guests`
+- [x] Migration adds the four `participants` columns and `participant_guests`
   with its constraints; existing rows default to no PIN, no links.
-- [ ] Only the PBKDF2 hash and salt are persisted.
-- [ ] Lockout math matches REQ-009.
+- [x] Only the PBKDF2 hash and salt are persisted.
+- [x] Lockout math matches REQ-009.
 
 **Verification:**
 - `dotnet build`
@@ -72,8 +72,8 @@ original guest passes.
   (SC-002); original guest still passes all of these.
 
 **Acceptance criteria:**
-- [ ] All existing tests still pass.
-- [ ] `LinkedGuestTests` cover every check listed in REQ-007.
+- [x] All existing tests still pass.
+- [x] `LinkedGuestTests` cover every check listed in REQ-007.
 
 **Verification:**
 - `dotnet test`
@@ -94,8 +94,8 @@ original guest passes.
   organizer PIN; stored hash verifies with `PasscodeHasher`.
 
 **Acceptance criteria:**
-- [ ] Joining or creating without a PIN behaves exactly as before.
-- [ ] A PIN is stored hashed and verifies; malformed PINs are 400.
+- [x] Joining or creating without a PIN behaves exactly as before.
+- [x] A PIN is stored hashed and verifies; malformed PINs are 400.
 
 **Verification:**
 - `dotnet test tests/FindAtime.IntegrationTests --filter "JoinEventTests|CreateEventTests"`
@@ -118,7 +118,7 @@ original guest passes.
   404.
 
 **Acceptance criteria:**
-- [ ] Response carries id, name, `isOrganizer`, `hasPin` and nothing secret.
+- [x] Response carries id, name, `isOrganizer`, `hasPin` and nothing secret.
 
 **Verification:**
 - `dotnet test tests/FindAtime.IntegrationTests --filter "ListEventParticipantsTests"`
@@ -146,8 +146,8 @@ original guest passes.
   protected event passcode rule, failed attempt is persisted.
 
 **Acceptance criteria:**
-- [ ] Every REQ above has at least one test.
-- [ ] A wrong PIN increments the persisted counter even though the call fails.
+- [x] Every REQ above has at least one test.
+- [x] A wrong PIN increments the persisted counter even though the call fails.
 
 **Verification:**
 - `dotnet test tests/FindAtime.IntegrationTests --filter "ClaimParticipantTests"`
@@ -167,8 +167,8 @@ original guest passes.
 - `make typescript-client`; publish the bumped package.
 
 **Acceptance criteria:**
-- [ ] OpenAPI test and full suite pass.
-- [ ] `hurl --test` passes against a migrated local DB.
+- [x] OpenAPI test and full suite pass.
+- [x] `hurl --test` passes against a migrated local DB.
 
 **Verification:**
 - `dotnet test`
@@ -189,7 +189,7 @@ original guest passes.
   join/create mutations accept an optional PIN.
 
 **Acceptance criteria:**
-- [ ] Type check passes; existing flows unchanged.
+- [x] Type check passes; existing flows unchanged.
 
 **Verification:**
 - `npm run build`
@@ -206,8 +206,8 @@ original guest passes.
   disabled while the box is ticked and the PIN is not 4–8 digits.
 
 **Acceptance criteria:**
-- [ ] Checkbox unchecked by default; PIN field only visible when checked.
-- [ ] Joining/creating with a PIN sends it; without, sends none.
+- [x] Checkbox unchecked by default; PIN field only visible when checked.
+- [x] Joining/creating with a PIN sends it; without, sends none.
 
 **Verification:**
 - `npm run build`
@@ -230,10 +230,10 @@ original guest passes.
   `JoinChooser`.
 
 **Acceptance criteria:**
-- [ ] "I'm new here" is selected by default and is the current flow.
-- [ ] Claiming with the right PIN shows the calendar as that participant;
+- [x] "I'm new here" is selected by default and is the current flow.
+- [x] Claiming with the right PIN shows the calendar as that participant;
   wrong PIN and lockout show their messages.
-- [ ] Cards are keyboard-selectable (arrow keys within the group, Enter).
+- [x] Cards are keyboard-selectable (arrow keys within the group, Enter).
 
 **Verification:**
 - `npm run build`

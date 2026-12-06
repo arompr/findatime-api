@@ -73,6 +73,49 @@ public class DbContext : Microsoft.EntityFrameworkCore.DbContext
                 value => EventId.FromString(value.ToString()));
 
             entity.HasIndex(p => new { p.EventId, p.GuestId }).IsUnique();
+
+            entity.ComplexProperty(p => p.PinHash, complex =>
+            {
+                complex.Property(p => p.Hash).HasColumnName("pin_hash");
+                complex.Property(p => p.Salt).HasColumnName("pin_salt");
+            });
+
+            entity.OwnsMany(p => p.LinkedGuests, linked =>
+            {
+                linked.ToTable("participant_guests");
+                linked.WithOwner().HasForeignKey(g => g.ParticipantId);
+
+                linked.Property(g => g.ParticipantId)
+                    .HasColumnName("participant_id")
+                    .HasConversion(
+                        id => Guid.Parse(id.Value),
+                        value => ParticipantId.FromString(value.ToString()));
+
+                linked.Property(g => g.GuestId)
+                    .HasColumnName("guest_id")
+                    .HasConversion(
+                        guestId => Guid.Parse(guestId.Value),
+                        value => GuestId.FromString(value.ToString()));
+
+                linked.Property(g => g.EventId)
+                    .HasColumnName("event_id")
+                    .HasConversion(
+                        id => Guid.Parse(id.Value),
+                        value => EventId.FromString(value.ToString()));
+
+                linked.Property(g => g.LinkedAt).HasColumnName("linked_at");
+
+                linked.HasKey(g => new { g.ParticipantId, g.GuestId });
+                linked.HasIndex(g => new { g.EventId, g.GuestId }).IsUnique();
+                linked.HasIndex(g => g.GuestId);
+
+                linked.HasOne<Event>()
+                    .WithMany()
+                    .HasForeignKey(g => g.EventId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            entity.Navigation(p => p.LinkedGuests).HasField("_linkedGuests");
         });
 
         modelBuilder.Entity<Guest>(entity =>

@@ -1,4 +1,5 @@
 import {
+  claimParticipant,
   createEvent,
   createGuest,
   deleteEvent,
@@ -9,6 +10,7 @@ import {
   health,
   joinEvent,
   leaveEvent,
+  listEventParticipants,
   searchEvents,
   setAvailability,
   updateEventParams,
@@ -25,6 +27,8 @@ export const FindAtimeApi = {
   deleteEvent,
   joinEvent,
   leaveEvent,
+  listEventParticipants,
+  claimParticipant,
   getMyParticipant,
   setAvailability,
   getEventAvailabilities,

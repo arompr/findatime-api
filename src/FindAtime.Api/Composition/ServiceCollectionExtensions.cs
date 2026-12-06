@@ -35,6 +35,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LeaveEvent>();
         services.AddScoped<UpdateEventParams>();
         services.AddScoped<DeleteEvent>();
+        services.AddScoped<ListEventParticipants>();
+        services.AddScoped<ClaimParticipant>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<GuestTokenGenerator>();
         services.AddSingleton<GuestTokenHasher>();

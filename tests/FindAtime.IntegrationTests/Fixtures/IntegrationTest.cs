@@ -44,6 +44,8 @@ public abstract class IntegrationTest : IAsyncLifetime
         services.AddScoped<LeaveEvent>();
         services.AddScoped<UpdateEventParams>();
         services.AddScoped<DeleteEvent>();
+        services.AddScoped<ListEventParticipants>();
+        services.AddScoped<ClaimParticipant>();
         services.AddScoped<GetMyParticipant>();
         services.AddScoped<GetEventAvailabilities>();
         services.AddScoped<GetParticipantAvailability>();
@@ -57,6 +59,7 @@ public abstract class IntegrationTest : IAsyncLifetime
         services.AddScoped<CreateGuest>();
         services.AddScoped<AdoptLegacyGuest>();
         services.AddScoped<RecordGuestActivity>();
+        ConfigureServices(services);
 
         _provider = services.BuildServiceProvider();
         Scope = _provider.CreateScope();
@@ -64,6 +67,8 @@ public abstract class IntegrationTest : IAsyncLifetime
         var db = Scope.ServiceProvider.GetRequiredService<DbContext>();
         await db.Database.UseTransactionAsync(_transaction);
     }
+
+    protected virtual void ConfigureServices(IServiceCollection services) { }
 
     public virtual async Task DisposeAsync()
     {
