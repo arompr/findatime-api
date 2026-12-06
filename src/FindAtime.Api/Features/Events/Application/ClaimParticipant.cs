@@ -34,8 +34,7 @@ public class ClaimParticipant
         if (!participant.HasPin)
             throw new PinNotSetException(participant.ParticipantId.Value);
 
-        await using ParticipantLock? pinLock = await this._eventRepository.LockParticipant(participant);
-        if (pinLock is null)
+        if (!await this._eventRepository.LockParticipant(participant))
             throw new ParticipantNotFoundException(publicId, participantId.ToString());
 
         DateTimeOffset now = this._timeProvider.GetUtcNow();
@@ -46,7 +45,6 @@ public class ClaimParticipant
         {
             participant.RecordFailedPinAttempt(now);
             await this._eventRepository.Save(domainEvent);
-            await pinLock.Commit();
             throw new InvalidPinException(participant.ParticipantId.Value);
         }
 
@@ -59,7 +57,6 @@ public class ClaimParticipant
         {
             throw new ParticipantAlreadyJoinedException(publicId);
         }
-        await pinLock.Commit();
 
         return new ClaimParticipantResponse(participant.ParticipantId.Value, participant.Name);
     }

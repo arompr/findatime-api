@@ -124,9 +124,26 @@ both availability reads). `EventRepository` includes
   `ExceptionHandler`: `InvalidPinException` → 403 `invalid_pin`,
   `PinNotSetException` → 409 `pin_not_set`, `PinLockedException` → 429
   `pin_locked`.
-- The failed-attempt counter is updated with a plain read-modify-write;
-  concurrent wrong guesses may under-count by a few. The per-IP rate limit
-  bounds that, so no optimistic concurrency token is added.
+- Steps 7 to 9 run under a row lock on the participant
+  (`EventRepository.LockParticipant`: `SELECT … FOR NO KEY UPDATE`, then a
+  reload of its PIN state), so concurrent claims on one participant
+  serialize and every wrong guess is counted. A plain read-modify-write let
+  parallel guesses all read the same count and bypass the lockout; the per-IP
+  rate limit does not stop guesses spread across IPs. `NO KEY` keeps inserts
+  that reference the participant (availabilities, `participant_guests`)
+  unblocked. Claims on the same participant queue for about one PBKDF2
+  verify each.
+- The claim endpoint owns the transaction:
+  `.WithTransaction(commitOn: typeof(InvalidPinException))`
+  (`Common/Transactions`). It commits when the handler returns and rolls back
+  when it throws, except for `InvalidPinException`, which is committed so the
+  failed attempt sticks and then rethrown (Spring's `noRollbackFor`).
+  `LockParticipant` throws if no transaction is open. Integration tests, which
+  call use cases directly, wrap the claim in the same `TransactionRunner`.
+- `EventRepository.Save` turns a Postgres unique violation into
+  `DuplicateRecordException` (`Common/`), so `ClaimParticipant` maps a
+  concurrent link to `ParticipantAlreadyJoinedException` without referencing
+  EF or Npgsql.
 
 ### API contract
 

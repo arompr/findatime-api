@@ -99,7 +99,12 @@ public class ClaimParticipantConcurrencyTests : IAsyncLifetime
     {
         try
         {
-            await InScope<ClaimParticipant, ClaimParticipantResponse>(s => s.Execute(_publicId, participantId, _phoneGuid, pin, null));
+            await using var scope = _provider.CreateAsyncScope();
+            var runner = scope.ServiceProvider.GetRequiredService<TransactionRunner>();
+            var claim = scope.ServiceProvider.GetRequiredService<ClaimParticipant>();
+            await runner.Run(
+                () => claim.Execute(_publicId, participantId, _phoneGuid, pin, null),
+                [typeof(InvalidPinException)]);
             return null;
         }
         catch (Exception ex)

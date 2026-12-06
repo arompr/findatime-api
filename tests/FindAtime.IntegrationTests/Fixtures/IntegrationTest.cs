@@ -46,6 +46,7 @@ public abstract class IntegrationTest : IAsyncLifetime
         services.AddScoped<DeleteEvent>();
         services.AddScoped<ListEventParticipants>();
         services.AddScoped<ClaimParticipant>();
+        services.AddScoped<TransactionRunner>();
         services.AddScoped<GetMyParticipant>();
         services.AddScoped<GetEventAvailabilities>();
         services.AddScoped<GetParticipantAvailability>();

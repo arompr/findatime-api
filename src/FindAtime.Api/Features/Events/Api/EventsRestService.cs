@@ -195,6 +195,7 @@ public static class EventsRestService
             .WithName("ClaimParticipant")
             .RequireAuthorization()
             .RequireRateLimiting(JoinRateLimitPolicy)
+            .WithTransaction(commitOn: typeof(InvalidPinException))
             .Produces<ClaimParticipantResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)

@@ -27,37 +27,24 @@ public class EventRepository
         }
     }
 
-    public async Task<ParticipantLock?> LockParticipant(Participant participant)
+    public async Task<bool> LockParticipant(Participant participant)
     {
         DatabaseFacade database = this._dbContext.Database;
-        IDbContextTransaction? ownedTransaction = database.CurrentTransaction is null
-            ? await database.BeginTransactionAsync()
-            : null;
+        IDbContextTransaction transaction = database.CurrentTransaction
+            ?? throw new InvalidOperationException(
+                "LockParticipant must run inside a transaction: mark the endpoint .WithTransaction(...) or use TransactionRunner.");
 
-        try
-        {
-            DbConnection connection = database.GetDbConnection();
-            await using DbCommand command = connection.CreateCommand();
-            command.Transaction = database.CurrentTransaction!.GetDbTransaction();
-            command.CommandText = "SELECT 1 FROM participants WHERE id = @id FOR NO KEY UPDATE";
-            command.Parameters.Add(new NpgsqlParameter("id", Guid.Parse(participant.ParticipantId.Value)));
+        DbConnection connection = database.GetDbConnection();
+        await using DbCommand command = connection.CreateCommand();
+        command.Transaction = transaction.GetDbTransaction();
+        command.CommandText = "SELECT 1 FROM participants WHERE id = @id FOR NO KEY UPDATE";
+        command.Parameters.Add(new NpgsqlParameter("id", Guid.Parse(participant.ParticipantId.Value)));
 
-            if (await command.ExecuteScalarAsync() is null)
-            {
-                if (ownedTransaction is not null)
-                    await ownedTransaction.DisposeAsync();
-                return null;
-            }
+        if (await command.ExecuteScalarAsync() is null)
+            return false;
 
-            await this._dbContext.Entry(participant).ReloadAsync();
-            return new ParticipantLock(ownedTransaction);
-        }
-        catch
-        {
-            if (ownedTransaction is not null)
-                await ownedTransaction.DisposeAsync();
-            throw;
-        }
+        await this._dbContext.Entry(participant).ReloadAsync();
+        return true;
     }
 
     public async Task<Event?> GetById(Guid id)
