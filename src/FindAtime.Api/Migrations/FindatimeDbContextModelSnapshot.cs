@@ -16,7 +16,7 @@ partial class FindatimeDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261109232925_AddGuests";
+    public override string LastMigrationId => "20261206023842_AddParticipantPins";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -178,9 +178,34 @@ partial class FindatimeDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("name");
 
+                b.Property<int>("PinFailedAttempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("pin_failed_attempts");
+
+                b.Property<DateTimeOffset?>("PinLockedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("pin_locked_until");
+
+                b.Property<int>("PinLockoutCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("pin_lockout_count");
+
                 b.Property<string>("Timezone")
                     .HasColumnType("text")
                     .HasColumnName("timezone");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "PinHash", "Participant.PinHash#PasscodeHash", b1 =>
+                    {
+                        b1.Property<byte[]>("Hash")
+                            .IsRequired()
+                            .HasColumnType("bytea")
+                            .HasColumnName("pin_hash");
+
+                        b1.Property<byte[]>("Salt")
+                            .IsRequired()
+                            .HasColumnType("bytea")
+                            .HasColumnName("pin_salt");
+                    });
 
                 b.HasKey("ParticipantId");
 
@@ -206,6 +231,45 @@ partial class FindatimeDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("EventId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.OwnsMany("ParticipantGuest", "LinkedGuests", b1 =>
+                    {
+                        b1.Property<Guid>("ParticipantId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("participant_id");
+
+                        b1.Property<Guid>("GuestId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("guest_id");
+
+                        b1.Property<Guid>("EventId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("event_id");
+
+                        b1.Property<DateTimeOffset>("LinkedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("linked_at");
+
+                        b1.HasKey("ParticipantId", "GuestId");
+
+                        b1.HasIndex("GuestId");
+
+                        b1.HasIndex("EventId", "GuestId")
+                            .IsUnique();
+
+                        b1.ToTable("participant_guests");
+
+                        b1.HasOne("Event", null)
+                            .WithMany()
+                            .HasForeignKey("EventId")
+                            .OnDelete(DeleteBehavior.Cascade)
+                            .IsRequired();
+
+                        b1.WithOwner()
+                            .HasForeignKey("ParticipantId");
+                    });
+
+                b.Navigation("LinkedGuests");
             });
 
         modelBuilder.Entity("Event", b =>

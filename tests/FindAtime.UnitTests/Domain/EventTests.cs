@@ -272,4 +272,40 @@ public class EventTests
     {
         Assert.Throws<InvalidIntervalException>(() => new EventParams(null, 45, 17, 9));
     }
+
+    private static readonly PasscodeHasher Hasher = new();
+
+    private static Event NewEvent(PasscodeHash? passcodeHash) =>
+        Event.Create(
+            EventId.FromString("event-1"),
+            PublicId.FromString("abc123"),
+            "Team Meeting",
+            new Participant(ParticipantId.FromString("p-1"), GuestId.FromString("uuid-1"), "Alice", EventId.FromString("temp")),
+            passcodeHash
+        );
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("ANYTHING")]
+    public void AcceptsPasscode_ShouldAcceptAnyPasscodeWhenNotProtected(string? passcode)
+    {
+        Assert.True(NewEvent(null).AcceptsPasscode(passcode, Hasher));
+    }
+
+    [Fact]
+    public void AcceptsPasscode_ShouldAcceptTheMatchingPasscode()
+    {
+        Assert.True(NewEvent(Hasher.Hash("ABC234")).AcceptsPasscode("ABC234", Hasher));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("WRONG1")]
+    [InlineData("abc234")]
+    public void AcceptsPasscode_ShouldRejectMissingOrWrongPasscodeWhenProtected(string? passcode)
+    {
+        Assert.False(NewEvent(Hasher.Hash("ABC234")).AcceptsPasscode(passcode, Hasher));
+    }
 }

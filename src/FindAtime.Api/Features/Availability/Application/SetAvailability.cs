@@ -39,7 +39,7 @@ public class SetAvailability
             throw new ParticipantNotFoundException(publicId, participantId.ToString());
 
         GuestId requestGuestId = GuestId.FromString(guestId.ToString());
-        if (participant.GuestId != requestGuestId)
+        if (!participant.IsOwnedBy(requestGuestId))
             throw new ForbiddenException($"Guest id '{guestId}' does not match participant '{participantId}'.");
 
         List<Availability> availabilities = ranges

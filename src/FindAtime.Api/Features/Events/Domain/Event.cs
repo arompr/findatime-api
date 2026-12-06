@@ -24,6 +24,10 @@ public class Event
 
     public bool IsPasscodeProtected => this.PasscodeHash is not null;
 
+    public bool AcceptsPasscode(string? passcode, PasscodeHasher passcodeHasher) =>
+        this.PasscodeHash is null
+        || (!string.IsNullOrEmpty(passcode) && passcodeHasher.Verify(passcode, this.PasscodeHash));
+
     public IReadOnlyCollection<Participant> Participants => _participants;
 
     private Event() { }
@@ -73,9 +77,12 @@ public class Event
 
     public bool RemoveParticipant(GuestId guestId)
     {
-        int removed = this._participants.RemoveAll(p => p.GuestId == guestId);
-        return removed > 0;
+        Participant? participant = this.FindParticipantByGuest(guestId);
+        return participant is not null && this._participants.Remove(participant);
     }
+
+    public Participant? FindParticipantByGuest(GuestId guestId) =>
+        this._participants.SingleOrDefault(p => p.IsOwnedBy(guestId));
 
     public Participant? FindParticipant(ParticipantId participantId) =>
         this._participants.SingleOrDefault(p => p.ParticipantId == participantId);

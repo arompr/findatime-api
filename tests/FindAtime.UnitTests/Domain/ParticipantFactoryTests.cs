@@ -63,4 +63,22 @@ public class ParticipantFactoryTests
 
         Assert.Null(participant.Timezone);
     }
+
+    [Fact]
+    public void CreateParticipant_ShouldHaveNoPinByDefault()
+    {
+        var participant = _factory.CreateParticipant("test-uuid", "Alice", EventId.FromString("event-1"));
+
+        Assert.False(participant.HasPin);
+    }
+
+    [Fact]
+    public void CreateParticipant_ShouldSetPinWhenGiven()
+    {
+        var pin = PasscodeHash.FromBytes([1, 2], [3, 4]);
+
+        var participant = _factory.CreateParticipant("test-uuid", "Alice", EventId.FromString("event-1"), pin: pin);
+
+        Assert.Equal(pin, participant.PinHash);
+    }
 }

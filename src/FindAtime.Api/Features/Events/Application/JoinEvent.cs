@@ -13,27 +13,23 @@ public class JoinEvent
         this._timezoneConverter = timezoneConverter;
     }
 
-    public async Task<JoinEventResponse> Execute(string publicId, string? passcode, string guestId, string participantName, string timezone)
+    public async Task<JoinEventResponse> Execute(string publicId, string? passcode, string guestId, string participantName, string timezone, string? pin = null)
     {
         Event? domainEvent = await this._eventRepository.GetByPublicId(publicId);
         if (domainEvent is null)
             throw new EventNotFoundException(publicId);
 
-        if (domainEvent.IsPasscodeProtected
-            && (string.IsNullOrEmpty(passcode) || !this._passcodeHasher.Verify(passcode, domainEvent.PasscodeHash!)))
+        if (!domainEvent.AcceptsPasscode(passcode, this._passcodeHasher))
             throw new InvalidPasscodeException(publicId);
 
         var requestGuestId = GuestId.FromString(guestId);
-        Participant? existing = domainEvent.Participants
-            .SingleOrDefault(p => p.GuestId == requestGuestId);
-
-        if (existing is not null)
+        if (domainEvent.FindParticipantByGuest(requestGuestId) is not null)
             throw new ParticipantAlreadyJoinedException(publicId);
 
         this._timezoneConverter.Resolve(timezone);
 
-        Participant participant = this._participantFactory.CreateParticipant(guestId, participantName, domainEvent.Id);
-        participant.SetTimezone(timezone);
+        PasscodeHash? pinHash = pin is null ? null : this._passcodeHasher.Hash(pin);
+        Participant participant = this._participantFactory.CreateParticipant(guestId, participantName, domainEvent.Id, timezone, pinHash);
         domainEvent.AddParticipant(participant);
         await this._eventRepository.Save(domainEvent);
 

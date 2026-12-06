@@ -83,12 +83,26 @@ public class OpenApiDocumentTests : IDisposable
     [InlineData("/events/{publicId}/availabilities", "get")]
     [InlineData("/events/{publicId}/participants/{participantId}/availability", "get")]
     [InlineData("/events/{publicId}/participants/{participantId}/availability", "put")]
+    [InlineData("/events/{publicId}/participants", "get")]
+    [InlineData("/events/{publicId}/participants/{participantId}/claim", "post")]
     public void AuthenticatedOperations_ShouldRequireGuestScheme(string path, string method)
     {
         var operation = PathItem(path).GetProperty(method);
 
         var security = operation.GetProperty("security");
         Assert.Contains(security.EnumerateArray(), requirement => requirement.TryGetProperty("Guest", out _));
+    }
+
+    [Theory]
+    [InlineData("/events/{publicId}/join", "post")]
+    [InlineData("/events/{publicId}/participants", "get")]
+    [InlineData("/events/{publicId}/participants/{participantId}/claim", "post")]
+    public void PasscodeAndPinOperations_ShouldDeclareForbiddenAndUnauthorized(string path, string method)
+    {
+        var responses = PathItem(path).GetProperty(method).GetProperty("responses");
+
+        Assert.True(responses.TryGetProperty("403", out _));
+        Assert.True(responses.TryGetProperty("401", out _));
     }
 
     [Theory]
@@ -128,6 +142,50 @@ public class OpenApiDocumentTests : IDisposable
             .ToList();
 
         Assert.Equal(["guestToken"], properties);
+    }
+
+    [Theory]
+    [InlineData("JoinEventRequestParams", "pin")]
+    [InlineData("CreateEventRequestParams", "organizerPin")]
+    public void PinFields_ShouldBeOptional(string schema, string property)
+    {
+        var element = Schema(schema);
+
+        Assert.True(element.GetProperty("properties").TryGetProperty(property, out _));
+        Assert.DoesNotContain(element.GetProperty("required").EnumerateArray(), r => r.GetString() == property);
+    }
+
+    [Fact]
+    public void ListEventParticipants_ShouldTakeThePasscodeFromAnOptionalHeader()
+    {
+        var parameter = PathItem("/events/{publicId}/participants").GetProperty("get").GetProperty("parameters")
+            .EnumerateArray()
+            .Single(p => p.GetProperty("name").GetString() == "X-Event-Passcode");
+
+        Assert.Equal("header", parameter.GetProperty("in").GetString());
+        Assert.False(parameter.TryGetProperty("required", out var required) && required.GetBoolean());
+    }
+
+    [Fact]
+    public void EventParticipantResponse_ShouldExposeNoSecrets()
+    {
+        var properties = Schema("EventParticipantResponse").GetProperty("properties")
+            .EnumerateObject()
+            .Select(p => p.Name)
+            .ToList();
+
+        Assert.Equal(["participantId", "name", "isOrganizer", "hasPin"], properties);
+    }
+
+    [Fact]
+    public void ClaimParticipantRequestParams_ShouldRequireThePinOnly()
+    {
+        var required = Schema("ClaimParticipantRequestParams").GetProperty("required")
+            .EnumerateArray()
+            .Select(r => r.GetString())
+            .ToList();
+
+        Assert.Equal(["pin"], required);
     }
 
     private JsonElement PathItem(string path) =>

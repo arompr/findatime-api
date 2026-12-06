@@ -14,8 +14,7 @@ public class LeaveEvent
             throw new EventNotFoundException(publicId);
 
         var requestGuestId = GuestId.FromString(guestId);
-        Participant? participant = domainEvent.Participants
-            .SingleOrDefault(p => p.GuestId == requestGuestId);
+        Participant? participant = domainEvent.FindParticipantByGuest(requestGuestId);
 
         if (participant is null)
             return;
